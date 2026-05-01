@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal KBM - SMK Negeri 2 Tidore Kepulauan</title>
+    <meta name="description" content="Aplikasi Penjadwalan KBM Sistem Blok Mingguan SMK Negeri 2 Tidore Kepulauan">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">
+                <img id="appLogoImage" src="file:///C:/Users/syahr/.gemini/antigravity/brain/5ceed903-b609-458b-ae3c-13fedf63fc60/media__1777594071067.png" alt="Logo SMKN 2">
+            </div>
+            <div class="brand-text">
+                <h3>Jadwal KBM</h3>
+                <small>SMKN 2 Tidore Kepulauan</small>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">Menu Utama</div>
+            <a class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+                <span class="nav-icon"><i class="fas fa-th-large"></i></span> Dashboard
+            </a>
+            <a class="nav-item" data-page="guru" onclick="showPage('guru')">
+                <span class="nav-icon"><i class="fas fa-chalkboard-teacher"></i></span> Data Guru
+                <span class="badge" id="guruCount">0</span>
+            </a>
+            <a class="nav-item" data-page="kelas" onclick="showPage('kelas')">
+                <span class="nav-icon"><i class="fas fa-school"></i></span> Data Kelas
+                <span class="badge" id="kelasCount">0</span>
+            </a>
+            <a class="nav-item" data-page="mapel" onclick="showPage('mapel')">
+                <span class="nav-icon"><i class="fas fa-book"></i></span> Mata Pelajaran
+                <span class="badge" id="mapelCount">0</span>
+            </a>
+            <div class="nav-section">Penjadwalan</div>
+            <a class="nav-item" data-page="jadwal" onclick="showPage('jadwal')">
+                <span class="nav-icon"><i class="fas fa-calendar-week"></i></span> Jadwal Blok
+            </a>
+            <a class="nav-item" data-page="kalender" onclick="showPage('kalender')">
+                <span class="nav-icon"><i class="fas fa-calendar"></i></span> Kalender Akademik
+            </a>
+            <div class="nav-section">Lainnya</div>
+            <a class="nav-item" data-page="export" onclick="showPage('export')">
+                <span class="nav-icon"><i class="fas fa-file-export"></i></span> Export / Import
+            </a>
+            <a class="nav-item" data-page="pengaturan" onclick="showPage('pengaturan')">
+                <span class="nav-icon"><i class="fas fa-cog"></i></span> Pengaturan
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="search-box">
+                <span class="search-icon"><i class="fas fa-search"></i></span>
+                <input type="text" id="globalSearch" placeholder="Cari guru, kelas, mapel..." oninput="handleGlobalSearch(this.value)">
+            </div>
+            <div class="header-actions">
+                <button class="header-btn" onclick="toggleDarkMode()" title="Dark Mode"><i class="fas fa-moon" id="darkModeIcon"></i></button>
+                <button class="header-btn" onclick="autoBackup().then(()=>showToast('Backup berhasil','success'))" title="Backup"><i class="fas fa-cloud-upload-alt"></i></button>
+            </div>
+        </header>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toastContainer"></div>
+
+        <!-- Pages -->
+        <div class="page-content">
+            <!-- DASHBOARD -->
+            <div class="page active" id="page-dashboard">
+                <div class="page-header"><h1>Dashboard</h1><p>Ringkasan data jadwal KBM</p></div>
+                <div class="stats-grid" id="dashboardStats"></div>
+                <div class="card">
+                    <div class="card-header"><h2>⚡ Aksi Cepat</h2></div>
+                    <div class="card-body">
+                        <div class="quick-actions">
+                            <div class="quick-action-item" onclick="showPage('guru')"><span class="qa-icon">👨‍🏫</span><div><div class="qa-text">Kelola Guru</div><div class="qa-sub">Tambah & edit data guru</div></div></div>
+                            <div class="quick-action-item" onclick="showPage('kelas')"><span class="qa-icon">🏫</span><div><div class="qa-text">Kelola Kelas</div><div class="qa-sub">Atur data kelas</div></div></div>
+                            <div class="quick-action-item" onclick="showPage('jadwal')"><span class="qa-icon">📅</span><div><div class="qa-text">Buat Jadwal</div><div class="qa-sub">Atur jadwal blok</div></div></div>
+                            <div class="quick-action-item" onclick="showPage('export')"><span class="qa-icon">💾</span><div><div class="qa-text">Backup Data</div><div class="qa-sub">Export & import</div></div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2>📊 Statistik Beban Mengajar</h2></div>
+                    <div class="card-body">
+                        <div class="filter-bar mb-16">
+                            <select class="form-control" id="dashTahun" style="width:auto" onchange="renderTeachingLoad()">
+                                <option value="2025/2026">2025/2026</option><option value="2026/2027" selected>2026/2027</option><option value="2027/2028">2027/2028</option>
+                            </select>
+                            <select class="form-control" id="dashSemester" style="width:auto" onchange="renderTeachingLoad()">
+                                <option value="">Semua Semester</option><option value="ganjil">Ganjil</option><option value="genap">Genap</option>
+                            </select>
+                            <select class="form-control" id="dashMinggu" style="width:auto" onchange="renderTeachingLoad()">
+                                <option value="">Semua Minggu</option>
+                            </select>
+                        </div>
+                        <div id="teachingLoadStats"><div class="empty-state"><div class="empty-icon">📊</div><h3>Belum ada data</h3><p>Tambahkan jadwal untuk melihat statistik</p></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATA GURU -->
+            <div class="page" id="page-guru">
+                <div class="page-header"><h1>Data Guru</h1><p>Kelola data guru pengajar</p></div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chalkboard-teacher"></i> Daftar Guru</h2>
+                        <div class="btn-group">
+                            <select class="form-control" id="filterJurusan" onchange="renderGuruTable()" style="width:auto;height:36px"><option value="">Semua Bidang</option></select>
+                            <button class="btn btn-success" onclick="openImportGuruModal()"><i class="fas fa-file-excel"></i> Import Excel</button>
+                            <button class="btn btn-primary" onclick="openGuruModal()"><i class="fas fa-plus"></i> Tambah Guru</button>
+                        </div>
+                    </div>
+                    <div class="card-body no-padding">
+                        <div class="table-wrapper"><table><thead><tr><th>No</th><th>Nama</th><th>NIP</th><th>Bidang Keahlian</th><th>No. HP</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="guruTableBody"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATA KELAS -->
+            <div class="page" id="page-kelas">
+                <div class="page-header"><h1>Data Kelas</h1><p>Kelola data kelas</p></div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-school"></i> Daftar Kelas</h2>
+                        <button class="btn btn-primary" onclick="openKelasModal()"><i class="fas fa-plus"></i> Tambah Kelas</button>
+                    </div>
+                    <div class="card-body no-padding">
+                        <div class="table-wrapper"><table><thead><tr><th>No</th><th>Nama Kelas</th><th>Tingkat</th><th>Jurusan</th><th>Aksi</th></tr></thead><tbody id="kelasTableBody"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MATA PELAJARAN -->
+            <div class="page" id="page-mapel">
+                <div class="page-header"><h1>Mata Pelajaran</h1><p>Kelola mata pelajaran dan guru pengampu</p></div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-book"></i> Daftar Mapel</h2>
+                        <div class="btn-group">
+                            <button class="btn btn-outline" onclick="printMapel()"><i class="fas fa-print"></i> Cetak</button>
+                            <button class="btn btn-outline" onclick="openImportMapelModal()"><i class="fas fa-file-import"></i> Import Excel</button>
+                            <button class="btn btn-primary" onclick="openMapelModal()"><i class="fas fa-plus"></i> Tambah Mapel</button>
+                        </div>
+                    </div>
+                    <div class="card-body no-padding">
+                        <div class="table-wrapper"><table><thead><tr><th>No</th><th>Mata Pelajaran</th><th>Tingkat</th><th>Guru Pengampu</th><th>Jam/Blok</th><th>Kategori</th><th>Aksi</th></tr></thead><tbody id="mapelTableBody"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JADWAL BLOK -->
+            <div class="page" id="page-jadwal">
+                <div class="page-header">
+                    <h1><i class="fas fa-calendar-week" style="color:var(--accent);margin-right:8px"></i>Jadwal Blok Mingguan</h1>
+                    <p>Atur jadwal pelajaran berdasarkan sistem blok mingguan</p>
+                </div>
+
+                <!-- Filter Card -->
+                <div class="card jadwal-filter-card">
+                    <div class="card-body">
+                        <div class="jadwal-filter-grid">
+                            <div class="jadwal-filter-item">
+                                <label><i class="fas fa-graduation-cap"></i> Tahun Ajaran</label>
+                                <select id="jadwalTahun" class="form-control" onchange="loadJadwalGrid()">
+                                    <option value="2025/2026">2025/2026</option><option value="2026/2027" selected>2026/2027</option><option value="2027/2028">2027/2028</option>
+                                </select>
+                            </div>
+                            <div class="jadwal-filter-item">
+                                <label><i class="fas fa-book-open"></i> Semester</label>
+                                <select id="jadwalSemester" class="form-control" onchange="loadJadwalGrid()">
+                                    <option value="ganjil">Ganjil</option><option value="genap">Genap</option>
+                                </select>
+                            </div>
+                            <div class="jadwal-filter-item">
+                                <label><i class="fas fa-layer-group"></i> Minggu</label>
+                                <select id="jadwalMinggu" class="form-control" onchange="loadJadwalGrid()"></select>
+                            </div>
+                            <div class="jadwal-filter-item">
+                                <label><i class="fas fa-school"></i> Kelas</label>
+                                <select id="jadwalKelas" class="form-control" onchange="loadJadwalGrid()"></select>
+                            </div>
+                        </div>
+                        <div class="jadwal-actions-bar">
+                            <div class="jadwal-actions-left" id="jadwalLegend"></div>
+                            <div class="jadwal-actions-right">
+                                <button class="btn btn-outline btn-sm" onclick="copySchedulePrompt()"><i class="fas fa-copy"></i> Salin Minggu</button>
+                                <button class="btn btn-outline btn-sm" onclick="printCurrentJadwalKelas()"><i class="fas fa-print"></i> Cetak</button>
+                                <button class="btn btn-success btn-sm" onclick="exportCurrentToExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="jadwal-summary-bar" id="jadwalSummaryBar"></div>
+
+                <!-- Schedule Grid -->
+                <div class="card jadwal-grid-card">
+                    <div class="card-body no-padding">
+                        <div class="schedule-grid-wrapper" id="scheduleGridWrapper">
+                            <div class="empty-state jadwal-empty">
+                                <div class="empty-icon">📅</div>
+                                <h3>Pilih kelas untuk melihat jadwal</h3>
+                                <p>Gunakan filter di atas untuk memilih tahun ajaran, semester, minggu, dan kelas</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="jadwalValidation" class="mt-16"></div>
+            </div>
+
+            <!-- KALENDER -->
+            <div class="page" id="page-kalender">
+                <div class="page-header"><h1>Kalender Akademik</h1><p>Tandai minggu KBM, ujian, libur, dan prakerin</p></div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-calendar"></i> Kalender</h2>
+                        <div class="btn-group">
+                            <button class="btn btn-outline btn-sm" onclick="prevMonth()"><i class="fas fa-chevron-left"></i></button>
+                            <span id="calendarTitle" style="font-weight:600;min-width:160px;text-align:center"></span>
+                            <button class="btn btn-outline btn-sm" onclick="nextMonth()"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="filter-bar mb-16">
+                            <span style="font-size:12px;color:var(--text-light)">Legenda:</span>
+                            <span class="cal-label kbm" style="position:static;font-size:11px;padding:3px 8px">KBM Aktif</span>
+                            <span class="cal-label ujian" style="position:static;font-size:11px;padding:3px 8px">Ujian</span>
+                            <span class="cal-label libur" style="position:static;font-size:11px;padding:3px 8px">Libur</span>
+                            <span class="cal-label prakerin" style="position:static;font-size:11px;padding:3px 8px">Prakerin/PKL</span>
+                        </div>
+                        <div class="calendar-grid" id="calendarGrid"></div>
+                    </div>
+                </div>
+                <div class="card mt-16">
+                    <div class="card-header"><h2>Tandai Minggu</h2><button class="btn btn-primary btn-sm" onclick="openKalenderModal()"><i class="fas fa-plus"></i> Tambah</button></div>
+                    <div class="card-body no-padding">
+                        <div class="table-wrapper"><table><thead><tr><th>No</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Tipe</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody id="kalenderTableBody"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EXPORT/IMPORT -->
+            <div class="page" id="page-export">
+                <div class="page-header"><h1>Export / Import Data</h1><p>Backup dan restore data aplikasi</p></div>
+                <div class="export-grid">
+                    <div class="export-card"><div class="export-icon">📋</div><h3>Cetak Jadwal Kelas</h3><p>Cetak jadwal per kelas dalam format siap print</p><button class="btn btn-primary" onclick="openPrintKelasDialog()"><i class="fas fa-print"></i> Cetak</button></div>
+                    <div class="export-card"><div class="export-icon">👨‍🏫</div><h3>Cetak Jadwal Guru</h3><p>Cetak jadwal mengajar per guru</p><button class="btn btn-primary" onclick="openPrintGuruDialog()"><i class="fas fa-print"></i> Cetak</button></div>
+                    <div class="export-card"><div class="export-icon">📊</div><h3>Export Excel</h3><p>Download jadwal dalam format CSV</p><button class="btn btn-success" onclick="openExportExcelDialog()"><i class="fas fa-file-excel"></i> Export</button></div>
+                    <div class="export-card"><div class="export-icon">💾</div><h3>Backup JSON</h3><p>Backup seluruh data ke file JSON</p><button class="btn btn-warning" onclick="exportToJSON()"><i class="fas fa-download"></i> Backup</button></div>
+                    <div class="export-card"><div class="export-icon">📥</div><h3>Import JSON</h3><p>Restore data dari file backup JSON</p><button class="btn btn-outline" onclick="importFromJSON()"><i class="fas fa-upload"></i> Import</button></div>
+                </div>
+            </div>
+
+            <!-- PENGATURAN -->
+            <div class="page" id="page-pengaturan">
+                <div class="page-header"><h1>Pengaturan</h1><p>Konfigurasi aplikasi</p></div>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="settings-section">
+                            <h3>Identitas Sekolah</h3>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Logo Aplikasi</h4><p>Pilih gambar logo untuk sidebar</p></div>
+                                <input type="file" id="settingLogo" class="form-control" style="width:auto" accept="image/*" onchange="saveSettingLogo(this)">
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Kepala Sekolah</h4><p>Nama lengkap beserta gelar</p></div>
+                                <input type="text" id="settingKepsek" class="form-control" style="width:250px" placeholder="Nama Kepala Sekolah" onchange="saveSettingIdentitas()">
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>NIP Kepala Sekolah</h4><p>Nomor Induk Pegawai</p></div>
+                                <input type="text" id="settingNipKepsek" class="form-control" style="width:250px" placeholder="NIP Kepala Sekolah" onchange="saveSettingIdentitas()">
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Wakasek Kurikulum/Akademik</h4><p>Nama lengkap beserta gelar</p></div>
+                                <input type="text" id="settingWakasek" class="form-control" style="width:250px" placeholder="Nama Wakasek" onchange="saveSettingIdentitas()">
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>NIP Wakasek</h4><p>Nomor Induk Pegawai</p></div>
+                                <input type="text" id="settingNipWakasek" class="form-control" style="width:250px" placeholder="NIP Wakasek" onchange="saveSettingIdentitas()">
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Tampilan</h3>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Mode Gelap</h4><p>Aktifkan tampilan dark mode</p></div>
+                                <label class="toggle"><input type="checkbox" id="settingDarkMode" onchange="toggleDarkMode()"><span class="slider"></span></label>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Jadwal</h3>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Jumlah Jam Per Hari</h4><p>Maksimal jam pelajaran per hari</p></div>
+                                <select class="form-control" style="width:auto" id="settingMaxJam" onchange="saveSettingMaxJam()">
+                                    <option value="8">8 Jam</option><option value="9">9 Jam</option><option value="10" selected>10 Jam</option><option value="12">12 Jam</option>
+                                </select>
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Jumlah Jam Khusus Jumat</h4><p>Maksimal jam pelajaran di hari Jumat</p></div>
+                                <select class="form-control" style="width:auto" id="settingMaxJamJumat" onchange="saveSettingMaxJamJumat()">
+                                    <option value="5">5 Jam</option><option value="6" selected>6 Jam</option><option value="7">7 Jam</option><option value="8">8 Jam</option><option value="9">9 Jam</option><option value="10">10 Jam</option>
+                                </select>
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Mode Blok Hari</h4><p>Pisahkan hari untuk mapel Jurusan dan Umum</p></div>
+                                <label class="toggle"><input type="checkbox" id="settingBlokHari" onchange="saveSettingBlokHari()"><span class="slider"></span></label>
+                            </div>
+                            <div id="blokHariConfig" class="blok-hari-config hidden">
+                                <div class="blok-hari-info">
+                                    <div class="blok-hari-section">
+                                        <h5>🔧 Hari Mapel Jurusan/Produktif</h5>
+                                        <div class="hari-checkboxes" id="hariJurusanCheckboxes"></div>
+                                    </div>
+                                    <div class="blok-hari-section">
+                                        <h5>📘 Hari Mapel Umum</h5>
+                                        <div class="hari-checkboxes" id="hariUmumCheckboxes"></div>
+                                    </div>
+                                    <button class="btn btn-primary btn-sm" onclick="saveBlokHariConfig()" style="margin-top:12px"><i class="fas fa-save"></i> Simpan Konfigurasi Hari</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Data</h3>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Auto Backup</h4><p>Backup otomatis setiap 5 menit</p></div>
+                                <label class="toggle"><input type="checkbox" id="settingAutoBackup" checked onchange="saveSettingAutoBackup()"><span class="slider"></span></label>
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-info"><h4>Reset Database</h4><p>Hapus semua data aplikasi</p></div>
+                                <button class="btn btn-danger btn-sm" onclick="confirmResetDB()"><i class="fas fa-trash"></i> Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modalContent">
+            <div class="modal-header">
+                <h2 id="modalTitle">Form</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer" id="modalFooter"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="db.js"></script>
+    <script src="scheduler.js"></script>
+    <script src="export.js"></script>
+    <script src="ui.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
